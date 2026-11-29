@@ -244,7 +244,7 @@ tbody tr:hover{background:#0f766e08}
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_receipt}</svg></div><div class="lab">Operating expenses</div></div><div class="val" id="oe3v">$156,987</div><div class="note" id="oe3n">42% of income</div></div>
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_chart}</svg></div><div class="lab">Surplus / month</div></div><div class="val" id="oe4v">$14,638</div><div class="note" id="oe4n">avg / month over 15</div></div>
     </div>
-    <div class="hint" id="oeCap" style="margin:6px 2px 2px;color:var(--muted2);font-size:11.5px">Business operating surplus — excludes owner drawings &amp; financing</div>
+    <div class="hint" id="oeCap" style="margin:6px 2px 2px;color:var(--muted2);font-size:11.5px">Business operating surplus — excludes owner drawings &amp; financing</div><div class="hint" id="oeBasis" style="margin:2px 2px 6px;color:var(--muted2);font-size:11px;opacity:.85">Actual months are realized; forward months are forecast at modelled occupancy. &lsquo;All time&rsquo; is realized to today and includes the 2025 start-up ramp; &lsquo;Upcoming&rsquo; is forecast.</div>
 
     <div class="sec"><span>Annual &amp; quarterly comparison</span></div>
     <div class="grid">
@@ -1412,7 +1412,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     S('oe4v',oeFmt(pm));S('oe4n','avg / month over '+n);
     var an=document.getElementById('ajcNote');if(an)an.hidden=!(idx.length&&idx[0]<9);
     var per=n?(INVEXD.months[idx[0]]+' \u2013 '+INVEXD.months[idx[n-1]]):'';
-    var cap=document.getElementById('oeCap');if(cap)cap.textContent='Business operating surplus \u2014 excludes owner drawings & financing'+(per?('  \u00b7  '+per):'');
+    var nfc=0;for(var kk=0;kk<idx.length;kk++){if((INVEXD.basis[idx[kk]]||'')==='Forecast')nfc++;}var basisTag=nfc===0?'actuals':(nfc===idx.length?'forecast':'actuals + forecast');var bcol=nfc===0?'var(--muted2)':'#d97706';var cap=document.getElementById('oeCap');if(cap)cap.innerHTML='Business operating surplus \u2014 excludes owner drawings &amp; financing'+(per?('  \u00b7  '+per):'')+'  \u00b7  <b style="color:'+bcol+'">'+basisTag+'</b>';
   }catch(e){}}
   window.__updateOpEcon=updateOpEcon;
   window.__drawIvE=drawIvE;
