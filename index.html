@@ -212,6 +212,45 @@ tbody tr:hover{background:#0f766e08}
   <div id="loading" class="state"><span class="spin"></span> &nbsp;Pulling booking data…</div>
   <div id="app" style="display:none">
 
+    <style>
+    .hlband{margin:2px 0 20px;padding:18px 18px 15px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(15,118,110,.13),rgba(15,118,110,.03))}
+    .hlband .hltag{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#0f766e;margin:0 0 5px}
+    :root:not([data-theme=light]) .hlband .hltag{color:#2dd4bf}
+    .hlband .hllead{font-size:15.5px;font-weight:700;color:var(--ink);margin:0 0 3px;letter-spacing:-.01em}
+    .hlband .hlsub{font-size:12px;color:var(--muted2);margin:0 0 14px;line-height:1.5;max-width:760px}
+    .hlgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+    .hlcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 13px}
+    .hlcard .hlk{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted2);margin:0 0 7px;line-height:1.2}
+    .hlcard .hlv{font-size:25px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .hlcard .hln{font-size:11px;color:var(--muted2);margin-top:6px;line-height:1.3}
+    .hlcard.lead{background:linear-gradient(135deg,#0f766e,#0d655e);border-color:#0f766e}
+    .hlcard.lead .hlk,.hlcard.lead .hlv{color:#fff}
+    .hlcard.lead .hln{color:rgba(255,255,255,.85)}
+    .hlcreds{display:flex;flex-wrap:wrap;gap:7px 18px;margin:15px 2px 1px;font-size:11.5px;color:var(--muted2)}
+    .hlcreds span{display:inline-flex;align-items:center;gap:7px}
+    .hlcreds span::before{content:'';width:5px;height:5px;border-radius:50%;background:#0f766e;flex:none}
+    :root:not([data-theme=light]) .hlcreds span::before{background:#2dd4bf}
+    .hlcreds b{color:var(--ink);font-weight:600}
+    @media(max-width:720px){.hlgrid{grid-template-columns:repeat(2,1fr)}.hlband .hlsub{font-size:11.5px}}
+    </style>
+    <div class="hlband" id="hlBand">
+      <div class="hltag">Business at a glance</div>
+      <div class="hllead">A turnkey short-term accommodation business, trading since 2025</div>
+      <div class="hlsub">Two self-contained cottages and a studio on one title at 45 Arrow Junction Road, Arrowtown. The figures below are the business&rsquo;s own trading performance. Operating surplus is stated before owner drawings, tax and financing. Full detail, by period and by chart, follows beneath.</div>
+      <div class="hlgrid">
+        <div class="hlcard lead"><div class="hlk">Operating surplus &middot; last 12 mo</div><div class="hlv" id="hlSur">$114,513</div><div class="hln" id="hlSurN">53% operating margin &middot; actual</div></div>
+        <div class="hlcard"><div class="hlk">Occupancy &middot; last 12 mo</div><div class="hlv" id="hlOcc">70%</div><div class="hln" id="hlOccN">78% summer / 62% winter</div></div>
+        <div class="hlcard"><div class="hlk">Average nightly rate</div><div class="hlv" id="hlAdr">$366</div><div class="hln" id="hlAdrN">trailing 12 months</div></div>
+        <div class="hlcard"><div class="hlk">Confirmed forward bookings</div><div class="hlv" id="hlFwd">$105,160</div><div class="hln" id="hlFwdN">on the books now</div></div>
+      </div>
+      <div class="hlcreds">
+        <span><b>Year-round</b>&nbsp;visitor-accommodation consent (VA365)</span>
+        <span>Two cottages&nbsp;<b>+ studio</b>&nbsp;on one title</span>
+        <span>Solar-equipped</span>
+        <span><b>Direct-booking</b>&nbsp;channel established</span>
+      </div>
+    </div>
+
     <div class="controls">
       <label>From (check-in)<input type="date" id="from"></label>
       <label>To (check-in)<input type="date" id="to"></label>
@@ -1724,6 +1763,35 @@ function xlsxOf(D){var k=D.kpi,m=D.meta,R=Math.round;var summary=[['45 Arrow Jun
 })();
 </script>
 <script>(function(){var t=document.getElementById("mpTopLink");if(!t)return;function go(){var c=document.getElementById("commentary");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});}t.addEventListener("click",go);t.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});})();</script>
+<script>
+/* Headline "Business at a glance" band — fixed trailing-12 headline, computed from the same engine as the tiles so it ties out and survives data refreshes. Runs once. */
+(function(){
+  function nzf(v){return '$'+Math.round(v).toLocaleString('en-NZ');}
+  function S(id,v){var e=document.getElementById(id);if(e&&v!=null&&v!=='')e.textContent=v;}
+  function build(){
+    try{
+      if(typeof INVEXD==='undefined')return false;
+      var mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var now=new Date(),lbl=mos[now.getUTCMonth()]+'-'+String(now.getUTCFullYear()).slice(2);
+      var ci=INVEXD.months.indexOf(lbl);if(ci<0)ci=INVEXD.months.length-1;
+      var i0=Math.max(0,ci-11),inc=0,exp=0;
+      for(var i=i0;i<=ci;i++){inc+=(+INVEXD.income[i]||0);exp+=(+INVEXD.expenses[i]||0);}
+      var sur=inc-exp,marg=inc?Math.round(sur/inc*100):0;
+      S('hlSur',nzf(sur));S('hlSurN',marg+'% operating margin · actual');
+      var K=window.__kpi||null,CV=window.__cv||null;
+      if(K){ if(K.occPct!=null)S('hlOcc',K.occPct+'%'); if(K.adr)S('hlAdr',nzf(K.adr)); }
+      if(CV){
+        if(CV.chSeason&&CV.chSeason.indexOf('/')>-1){var pr=CV.chSeason.split('/');if(pr.length===2)S('hlOccN',pr[0].trim()+' summer / '+pr[1].trim()+' winter');}
+        if(CV.chForward&&CV.chForward!=='—')S('hlFwd',CV.chForward);
+      }
+      return !!K;
+    }catch(e){return false;}
+  }
+  var tries=0;
+  function loop(){var ok=build();tries++;if(!ok&&tries<40)setTimeout(loop,300);}
+  if(document.readyState!=='loading')setTimeout(loop,450);else document.addEventListener('DOMContentLoaded',function(){setTimeout(loop,450);});
+})();
+</script>
 </body>
 
 </html>
