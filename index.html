@@ -1566,7 +1566,8 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
 </script>
 <script>
 (function(){
-  var FULL=['chCmpPerf','chCmpDir','chYoY','chPace','chSeason','chYr','chAnnual','chQMatrix'];
+  var FULL=['chCmpPerf','chCmpDir','chYoY','chSeason','chYr','chAnnual','chQMatrix','chQCost'];
+  var FWD=['chForward','chPace'];
   var MKT=['chMarket'];
   function badge(id,txt){
     var el=document.getElementById(id); if(!el) return;
@@ -1574,7 +1575,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     var h=c.querySelector('h3'); if(!h||h.querySelector('.ftag')) return;
     var s=document.createElement('span'); s.className='ftag'; s.textContent=txt; h.appendChild(s);
   }
-  function tag(){ FULL.forEach(function(id){badge(id,'Full timeline');}); MKT.forEach(function(id){badge(id,'Market benchmark');}); }
+  function tag(){ FULL.forEach(function(id){badge(id,'Full timeline');}); FWD.forEach(function(id){badge(id,'Forward view');}); MKT.forEach(function(id){badge(id,'Market benchmark');}); }
   if(document.readyState!=='loading')setTimeout(tag,450);
   else document.addEventListener('DOMContentLoaded',function(){setTimeout(tag,450);});
 })();
