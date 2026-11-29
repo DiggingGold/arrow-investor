@@ -782,7 +782,7 @@ function render(){
     var _wiOcc=_seasP.winter!=null?Math.round(_seasP.winter):null;
     var _seasTxt=(_suOcc!=null&&_wiOcc!=null)?(_suOcc+'% / '+_wiOcc+'%'):(occPct==null?'\u2014':occPct+'%');
     // forward bookings pipeline (confirmed stays after today; respects property/channel, ignores the date filter)
-    var _fwdRows=filtered().filter(function(r){return r.status!=='cancelled'&&(+r.start_date)>today;});
+    var _fwdRows=filteredNoDate().filter(function(r){return r.status!=='cancelled'&&(+r.start_date)>today;});
     var _fwdRev=_fwdRows.reduce(function(s,r){return s+(+r.rental_revenue||0);},0);
     window.__cv={
       chMonthly:nz(rev), chAnnual:nz(rev), chQMatrix:nz(_peakQtr),
@@ -903,7 +903,7 @@ function render(){
 
   // forward booking pace: on the books now vs same time last year (ignores date filter)
   const bookedAll=filtered().filter(r=>r.status!=='cancelled');
-  const paceRows=filtered().filter(r=>r.status!=='cancelled');
+  const paceRows=filteredNoDate().filter(r=>r.status!=='cancelled');
   const now=new Date(), curMi=now.getUTCFullYear()*12+now.getUTCMonth();
   const ly=new Date(now); ly.setUTCFullYear(now.getUTCFullYear()-1); const lyMs=ly.getTime();
   const mKey=ms=>{const d=new Date(ms);return d.getUTCFullYear()*12+d.getUTCMonth();};
@@ -918,7 +918,7 @@ function render(){
   drawPace(pLab,pNow,pPrev);
 
   // forward bookings — confirmed pipeline after today (ignores date filter; respects property/channel)
-  const fwd=filtered().filter(r=>r.status!=='cancelled'&&(+r.start_date)>today);
+  const fwd=filteredNoDate().filter(r=>r.status!=='cancelled'&&(+r.start_date)>today);
   const fwM={};
   fwd.forEach(r=>{const k=ym(r.start_date);(fwM[k]=fwM[k]||{ajc:0,stone:0,nights:0});
     const rv=+r.rental_revenue||0;
@@ -1568,7 +1568,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
 <script>
 (function(){
   var FULL=[];
-  var FWD=[];
+  var FWD=['chForward','chPace'];
   var MKT=['chMarket'];
   function badge(id,txt){
     var el=document.getElementById(id); if(!el) return;
