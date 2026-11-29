@@ -777,12 +777,12 @@ function render(){
     var _ota=0; for(var _s in _chRev){ if(!DIRECT_SOURCES.has(_s)) _ota+=_chRev[_s]; }
     var _otaPct=rev?Math.round(_ota/rev*100):0, _costPct=rev?Math.round((commTotal+cleanTotal)/rev*100):0;
     var _marginPct=rev?Math.round(contribution/rev*100):0, _surplus=rev-_opcost;
-    var _seasP=(typeof seasonalOccupancyPooled==='function')?seasonalOccupancyPooled(filteredNoDate()):{summer:null,winter:null};
+    var _seasP=(typeof seasonalOccupancyPooled==='function')?seasonalOccupancyPooled(filtered()):{summer:null,winter:null};
     var _suOcc=_seasP.summer!=null?Math.round(_seasP.summer):null;
     var _wiOcc=_seasP.winter!=null?Math.round(_seasP.winter):null;
     var _seasTxt=(_suOcc!=null&&_wiOcc!=null)?(_suOcc+'% / '+_wiOcc+'%'):(occPct==null?'\u2014':occPct+'%');
     // forward bookings pipeline (confirmed stays after today; respects property/channel, ignores the date filter)
-    var _fwdRows=filteredNoDate().filter(function(r){return r.status!=='cancelled'&&(+r.start_date)>today;});
+    var _fwdRows=filtered().filter(function(r){return r.status!=='cancelled'&&(+r.start_date)>today;});
     var _fwdRev=_fwdRows.reduce(function(s,r){return s+(+r.rental_revenue||0);},0);
     window.__cv={
       chMonthly:nz(rev), chAnnual:nz(rev), chQMatrix:nz(_peakQtr),
@@ -861,7 +861,7 @@ function render(){
   drawBar('chLen',nb.map(x=>x[0]),nb.map(x=>x[1]),nb.map(()=>'#8b5cf6'),v=>v+' res');
 
   // seasonal occupancy (full history, selected properties/channel; ignores date filter)
-  const seas=seasonalOccupancy(filteredNoDate());
+  const seas=seasonalOccupancy(filtered());
   const sProps=Object.keys(seas).sort((a,b)=>(seas[b].summer||0)-(seas[a].summer||0));
   drawSeason(sProps.map(shortName),
     sProps.map(p=>seas[p].summer),
@@ -897,13 +897,13 @@ function render(){
 
   // year-on-year revenue by calendar month (this year vs last; ignores date filter so full Jan-Dec always shows)
   const yv={};
-  filteredNoDate().filter(r=>r.status!=='cancelled').forEach(r=>{const d=new Date(r.start_date);const y=d.getUTCFullYear();(yv[y]=yv[y]||Array(12).fill(0));yv[y][d.getUTCMonth()]+=+r.rental_revenue||0;});
+  filtered().filter(r=>r.status!=='cancelled').forEach(r=>{const d=new Date(r.start_date);const y=d.getUTCFullYear();(yv[y]=yv[y]||Array(12).fill(0));yv[y][d.getUTCMonth()]+=+r.rental_revenue||0;});
   const _cy=new Date().getUTCFullYear();
   drawYoY([_cy-1,_cy], yv);
 
   // forward booking pace: on the books now vs same time last year (ignores date filter)
   const bookedAll=filtered().filter(r=>r.status!=='cancelled');
-  const paceRows=filteredNoDate().filter(r=>r.status!=='cancelled');
+  const paceRows=filtered().filter(r=>r.status!=='cancelled');
   const now=new Date(), curMi=now.getUTCFullYear()*12+now.getUTCMonth();
   const ly=new Date(now); ly.setUTCFullYear(now.getUTCFullYear()-1); const lyMs=ly.getTime();
   const mKey=ms=>{const d=new Date(ms);return d.getUTCFullYear()*12+d.getUTCMonth();};
@@ -918,7 +918,7 @@ function render(){
   drawPace(pLab,pNow,pPrev);
 
   // forward bookings — confirmed pipeline after today (ignores date filter; respects property/channel)
-  const fwd=filteredNoDate().filter(r=>r.status!=='cancelled'&&(+r.start_date)>today);
+  const fwd=filtered().filter(r=>r.status!=='cancelled'&&(+r.start_date)>today);
   const fwM={};
   fwd.forEach(r=>{const k=ym(r.start_date);(fwM[k]=fwM[k]||{ajc:0,stone:0,nights:0});
     const rv=+r.rental_revenue||0;
@@ -976,8 +976,7 @@ function render(){
   // ===== Annual & quarterly comparison (costs = commission + cleaning) =====
   const yr={}, qm={};
   const costOf=r=>{const rv=+r.rental_revenue||0;return rv*rateFor(r.booking_source)+cleanOf(r);};
-  const annualRows=filteredNoDate().filter(r=>r.status!=='cancelled'&&(+r.start_date)<=today); /* calendar-year view: ignore rolling date filter, cap at today so 2025 is full-year & current year is to-date */
-  annualRows.forEach(r=>{const d=new Date(r.start_date), y=d.getUTCFullYear(), q=Math.floor(d.getUTCMonth()/3)+1, rv=+r.rental_revenue||0, ct=costOf(r);
+  booked.forEach(r=>{const d=new Date(r.start_date), y=d.getUTCFullYear(), q=Math.floor(d.getUTCMonth()/3)+1, rv=+r.rental_revenue||0, ct=costOf(r);
     (yr[y]=yr[y]||{rev:0,nights:0,n:0,cost:0}); yr[y].rev+=rv; yr[y].nights+=+r.no_of_days||0; yr[y].n++; yr[y].cost+=ct;
     (qm[y]=qm[y]||{}); (qm[y][q]=qm[y][q]||{rev:0,cost:0}); qm[y][q].rev+=rv; qm[y][q].cost+=ct;});
   const yrs=Object.keys(yr).map(Number).sort();
@@ -1006,6 +1005,7 @@ function render(){
   try{if(window.drawCmp)window.drawCmp();}catch(e){}
   try{if(window.__drawCostMix)window.__drawCostMix();}catch(e){}
   try{if(window.__drawIvE)window.__drawIvE();}catch(e){}
+  try{if(window.__drawYrAll)window.__drawYrAll();}catch(e){}
   try{if(window.__updateOpEcon)window.__updateOpEcon();}catch(e){}
 }
 
@@ -1280,7 +1280,7 @@ function drawForward(labels,ajc,stone,nights){
     var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     function blank(){return [Array(12).fill(0),Array(12).fill(0),Array(12).fill(0)];}
     var T=blank(), Dd=blank();
-    var rows=filteredNoDate().filter(function(r){return r.status!=='cancelled';});
+    var rows=filtered().filter(function(r){return r.status!=='cancelled';});
     rows.forEach(function(r){
       var nn=r.no_of_days||0; if(nn<=0)return; var per=r.rental_revenue/nn, isDir=dir.has(r.booking_source);
       for(var i=0;i<nn;i++){var t=r.start_date+i*86400000,d=new Date(t),yy=d.getUTCFullYear(),mo=d.getUTCMonth();
@@ -1328,7 +1328,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     ['chIvE','chCostMix','chYr'].forEach(function(id){var c=document.getElementById(id);var ex=c&&Chart.getChart(c);if(ex)ex.destroy();});
     drawIvE();
     drawCostMix();
-    var Y=INVEXD.ann;
+    var Y=(function(){var _ff=document.getElementById('from'),_ft=document.getElementById('to');var F=_ff?Date.parse(_ff.value+'T00:00:00Z'):NaN,Tt=_ft?Date.parse(_ft.value+'T23:59:59Z'):NaN;if(isNaN(F)||isNaN(Tt)||!INVEXD.months||!INVEXD.income)return INVEXD.ann;var MOI={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};var YY=[[0,0,0],[0,0,0]];INVEXD.months.forEach(function(lbl,i){var pp=String(lbl).split('-');var yr=2000+(+pp[1]);var mt=Date.UTC(yr,MOI[pp[0]],1),me=Date.UTC(yr,MOI[pp[0]]+1,1)-1;if(mt>Tt||me<F)return;var yi=(yr===2025)?0:(yr===2026?1:-1);if(yi<0)return;var inc=+INVEXD.income[i]||0,exp=+INVEXD.expenses[i]||0;YY[yi][0]+=inc;YY[yi][1]+=exp;YY[yi][2]+=(inc-exp);});return YY;})();
     new Chart(document.getElementById('chYr'),{
       type:'bar',
       data:{labels:['Income','Expenses','Surplus'],datasets:[
@@ -1433,6 +1433,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
   window.__updateOpEcon=updateOpEcon;
   window.__drawIvE=drawIvE;
   window.__drawCostMix=drawCostMix;
+  window.__drawYrAll=draw;
   function visible(){var c=document.getElementById('chIvE');if(!c||c.clientWidth===0)return false;var app=document.getElementById('app');if(app&&getComputedStyle(app).display==='none')return false;return true;}
   function boot(){
     if(!visible()){setTimeout(boot,150);return;}
@@ -1566,8 +1567,8 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
 </script>
 <script>
 (function(){
-  var FULL=['chCmpPerf','chCmpDir','chYoY','chSeason','chYr','chAnnual','chQMatrix','chQCost'];
-  var FWD=['chForward','chPace'];
+  var FULL=[];
+  var FWD=[];
   var MKT=['chMarket'];
   function badge(id,txt){
     var el=document.getElementById(id); if(!el) return;
