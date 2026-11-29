@@ -228,7 +228,7 @@ tbody tr:hover{background:#0f766e08}
         <span class="chip" data-preset="ytd">YTD</span>
         <span class="chip active" data-preset="l12">Last 12 mo</span>
         <span class="chip" data-preset="next">Upcoming</span>
-        <span class="chip" data-preset="all" title="Achieved performance, first booking (Mar 2025) to today. Stone Cottage launched Dec 2025, so Mar–Nov 2025 is Arrow Junction Cottage only. Confirmed forward bookings run to Jul 2027 — see the Forward bookings view.">All time (Mar '25 – now)</span>
+        <span class="chip" data-preset="all" title="Achieved performance, first booking (Mar 2025) to today. Stone Cottage launched Dec 2025, so Mar–Nov 2025 is Arrow Junction Cottage only. Includes the 2025 establishment year, when the business was ramping from zero. Confirmed forward bookings run to Jul 2027 — see the Forward bookings view.">Since launch (Mar '25)</span>
       </div>
     </div>
     <div id="ajcNote" hidden style="margin:-2px 2px 12px;color:#f0b429;font-size:11.5px;font-weight:600">Mar–Nov 2025 is Arrow Junction Cottage only — Stone Cottage launched Dec 2025.</div>
@@ -244,7 +244,7 @@ tbody tr:hover{background:#0f766e08}
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_receipt}</svg></div><div class="lab">Operating expenses</div></div><div class="val" id="oe3v">$156,987</div><div class="note" id="oe3n">42% of income</div></div>
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_chart}</svg></div><div class="lab">Surplus / month</div></div><div class="val" id="oe4v">$14,638</div><div class="note" id="oe4n">avg / month over 15</div></div>
     </div>
-    <div class="hint" id="oeCap" style="margin:6px 2px 2px;color:var(--muted2);font-size:11.5px">Business operating surplus — excludes owner drawings &amp; financing</div><div class="hint" id="oeBasis" style="margin:2px 2px 6px;color:var(--muted2);font-size:11px;opacity:.85">Actual months are realized; forward months are forecast at modelled occupancy. &lsquo;All time&rsquo; is realized to today and includes the 2025 start-up ramp; &lsquo;Upcoming&rsquo; is forecast.</div>
+    <div class="hint" id="oeCap" style="margin:6px 2px 2px;color:var(--muted2);font-size:11.5px">Business operating surplus — excludes owner drawings &amp; financing</div><div class="hint" id="oeBasis" style="margin:2px 2px 6px;color:var(--muted2);font-size:11px;opacity:.85">Period totals cover different-length windows, so compare the <b>per-month</b> figure for a like-for-like view. &lsquo;Upcoming&rsquo; is the peak summer season, forecast at modelled occupancy; &lsquo;Since launch&rsquo; is realized and includes the 2025 establishment year, when the business was ramping from zero.</div>
 
     <div class="sec"><span>Annual &amp; quarterly comparison</span></div>
     <div class="grid">
@@ -634,7 +634,7 @@ function applyPreset(p,chip){
   const dmin=new Date(dates[0]),dmax=new Date(dates[dates.length-1]);
   let f=dmin,t=dmax;
   if(p==='ytd'){f=new Date(Date.UTC(today.getUTCFullYear(),0,1));t=today;}
-  else if(p==='l12'){f=new Date(Date.UTC(today.getUTCFullYear()-1,today.getUTCMonth(),1));t=today;}
+  else if(p==='l12'){f=new Date(Date.UTC(today.getUTCFullYear()-1,today.getUTCMonth()+1,1));t=today;}
   else if(p==='next'){f=today;t=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()+12,today.getUTCDate()));}
   else if(p==='all'){f=dmin;t=today;} // achieved-to-date: cap at today; forward bookings shown in the Forward bookings view
   document.getElementById('from').value=iso(f);
@@ -1406,13 +1406,17 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     for(var k=0;k<idx.length;k++){var i=idx[k];inc+=(+INVEXD.income[i]||0);exp+=(+INVEXD.expenses[i]||0);}
     var n=idx.length,sur=inc-exp,marg=inc?Math.round(sur/inc*100):0,ep=inc?Math.round(exp/inc*100):0,pm=n?sur/n:0;
     function S(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
-    S('oe1v',oeFmt(sur));S('oe1n',marg+'% margin');
-    S('oe2v',oeFmt(inc));S('oe2n',n+' month'+(n===1?'':'s'));
+    var nfc=0;for(var kk=0;kk<idx.length;kk++){if((INVEXD.basis[idx[kk]]||'')==='Forecast')nfc++;}
+    var basisTag=nfc===0?'actuals':(nfc===idx.length?'forecast':'actuals + forecast');
+    var basisShort=nfc===0?'actual':(nfc>=idx.length?'forecast':'actual + forecast');
+    var bcol=nfc===0?'var(--muted2)':'#d97706';
+    S('oe1v',oeFmt(sur));S('oe1n',marg+'% margin \u00b7 '+n+' mo '+basisShort);
+    S('oe2v',oeFmt(inc));S('oe2n',n+' month'+(n===1?'':'s')+' \u00b7 '+basisShort);
     S('oe3v',oeFmt(exp));S('oe3n',ep+'% of income');
-    S('oe4v',oeFmt(pm));S('oe4n','avg / month over '+n);
+    S('oe4v',oeFmt(pm));S('oe4n','like-for-like \u00b7 compare periods here');
     var an=document.getElementById('ajcNote');if(an)an.hidden=!(idx.length&&idx[0]<9);
     var per=n?(INVEXD.months[idx[0]]+' \u2013 '+INVEXD.months[idx[n-1]]):'';
-    var nfc=0;for(var kk=0;kk<idx.length;kk++){if((INVEXD.basis[idx[kk]]||'')==='Forecast')nfc++;}var basisTag=nfc===0?'actuals':(nfc===idx.length?'forecast':'actuals + forecast');var bcol=nfc===0?'var(--muted2)':'#d97706';var cap=document.getElementById('oeCap');if(cap)cap.innerHTML='Business operating surplus \u2014 excludes owner drawings &amp; financing'+(per?('  \u00b7  '+per):'')+'  \u00b7  <b style="color:'+bcol+'">'+basisTag+'</b>';
+    var cap=document.getElementById('oeCap');if(cap)cap.innerHTML='Business operating surplus \u2014 excludes owner drawings &amp; financing'+(per?('  \u00b7  '+per):'')+'  \u00b7  <b style="color:'+bcol+'">'+basisTag+'</b>';
   }catch(e){}}
   window.__updateOpEcon=updateOpEcon;
   window.__drawIvE=drawIvE;
