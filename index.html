@@ -661,7 +661,7 @@ const PROP_LAUNCH={'Arrow Junction Cottage':Date.UTC(2025,0,1),'Stone Cottage':D
 function occAvailNights(f,t){
   var props=['Arrow Junction Cottage','Stone Cottage'];
   if(typeof selProps!=='undefined'&&selProps.size){props=[];selProps.forEach(function(p){props.push(p);});}
-  var tot=0; props.forEach(function(p){var lv=PROP_LAUNCH[p]; if(lv==null)lv=f; var s=(f>lv?f:lv); if(t>s)tot+=Math.round((t-s)/86400000);});
+  var tot=0; props.forEach(function(p){var lv=PROP_LAUNCH[p]; if(lv==null)lv=f; var s=(f>lv?f:lv); if(t>=s)tot+=Math.round((t-s)/86400000)+1;}); // inclusive of both end dates
   return tot||1;
 }
 
@@ -791,10 +791,10 @@ function render(){
       chMonthly:nz(rev), chAnnual:nz(rev), chQMatrix:nz(_peakQtr),
       chTrend:nz(_nMonths?rev/_nMonths:0), chYoY:(_yoy==null?'\u2014':(_yoy>0?'+':'')+_yoy+'%'),
       chCmpPerf:nz(_r26), chOcc:(occPct==null?'\u2014':occPct+'%'), chSeason:_seasTxt,
-      chCreated:n.toLocaleString(), chPace:nz(rev), chLead:_avgLead+' days', chLen:_avgStay.toFixed(2)+' nts',
+      chCreated:n.toLocaleString(), chPace:'\u2014', chLead:_avgLead+' days', chLen:_avgStay.toFixed(2)+' nts',
       chMarket:nz2(_adr), chRevChannel:_otaPct+'% OTA', chNightsChannel:nights.toLocaleString(),
       chDirect:directPct+'%', chCmpDir:directN+' direct', chCost:_costPct+'%', chMargin:_marginPct+'%',
-      chQCost:nz(_surplus), chIvE:nz(_surplus), chCostMix:(_opcost?nz(_opcost):'\u2014'),
+      chQCost:nz(contribution), chIvE:'\u2014', chCostMix:(_opcost?nz(_opcost):'\u2014'),
       chYr:nz(_r26), chVal:'$4.0M', chForward:(_fwdRev?nz(_fwdRev):'\u2014')
     };
     window.__kpi={revenue:rev,nights:nights,reservations:n,occPct:occPct,adr:(nights?rev/nights:0),
@@ -844,7 +844,7 @@ function render(){
 
   // occupancy by month (allocated room-nights per calendar month within the window; never exceeds 100%)
   const occMonths=Object.keys(occM).filter(k=>{const[y,mo]=k.split('-').map(Number);return Date.UTC(y,mo,0)>=f && Date.UTC(y,mo-1,1)<=t;}).sort();
-  const occB=occMonths.map(k=>{const[y,m]=k.split('-').map(Number);const dim=new Date(Date.UTC(y,m,0)).getUTCDate();return Math.round(occM[k]/(activeListings()*dim)*100);});
+  const occB=occMonths.map(k=>{const[y,m]=k.split('-').map(Number);const open=occAvailNights(Date.UTC(y,m-1,1),Date.UTC(y,m,0));return open?Math.round(occM[k]/open*100):0;}); // per month, counts only cottages open that month
   drawBar('chOcc',occMonths.map(ymLabel),occB,occMonths.map(k=>k>CURMONTH?hatch('#2563eb'):'#2563eb'),v=>v+'%',100);
 
   // created by month (booked_time)
@@ -922,6 +922,7 @@ function render(){
       else if(k===mi-12 && (+r.booked_time||0)<=lyMs) bp+=+r.rental_revenue||0;});
     pNow.push(Math.round(bn)); pPrev.push(Math.round(bp));}
   drawPace(pLab,pNow,pPrev);
+  try{if(window.__cv){window.__cv.chPace=nz(pNow.reduce((s,x)=>s+x,0));if(window.__chartTiles)window.__chartTiles();}}catch(e){}
 
   // forward bookings — confirmed pipeline after today (ignores date filter; respects property/channel)
   const fwd=filteredNoDate().filter(r=>r.status!=='cancelled'&&(+r.start_date)>today);
@@ -1435,6 +1436,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     S('oe2v',oeFmt(inc));S('oe2n',nfc>0&&booked>0?(n+' mo forecast \u00b7 '+oeFmt(booked)+' already booked, rest expected'):(n+' month'+(n===1?'':'s')+' \u00b7 '+basisShort));
     S('oe3v',oeFmt(exp));S('oe3n',ep+'% of income');
     S('oe4v',oeFmt(pm));S('oe4n','like-for-like \u00b7 compare periods here');
+    try{if(window.__cv){window.__cv.chIvE=oeFmt(sur);if(window.__chartTiles)window.__chartTiles();}}catch(e3){}
     var an=document.getElementById('ajcNote');if(an)an.hidden=!(idx.length&&idx[0]<9);
     var per=n?(INVEXD.months[idx[0]]+' \u2013 '+INVEXD.months[idx[n-1]]):'';
     var cap=document.getElementById('oeCap');if(cap)cap.innerHTML='Business operating surplus \u2014 excludes owner drawings &amp; financing'+(per?('  \u00b7  '+per):'')+'  \u00b7  <b style="color:'+bcol+'">'+basisTag+'</b>'+(nfc>0?('<br>These four tiles use the cashflow forecast for '+per+': bookings already made plus bookings still expected, less forecast costs. The revenue and booking figures elsewhere on the page count only bookings already made, for check-ins in the date filter.'):'');
