@@ -312,7 +312,8 @@ tbody tr:hover{background:#0f766e08}
       </div>
       <div class="card full">
         <h3>Rate vs the local market</h3>
-        <div class="hint">ADR against the local neighbourhood comp set. Bars = your ADR; markers = market 25th / median / 75th percentile.</div>
+        <div class="hint">ADR against the local neighbourhood comp set. Green bar = your achieved ADR; grey bars = market 25th / median / 75th percentile nightly price.</div>
+        <div class="hint" id="mktBasis"></div>
         <div class="chartbox"><canvas id="chMarket"></canvas></div>
       </div>
     </div>
@@ -896,6 +897,9 @@ function render(){
     mkProps.map(p=>Math.round(adr[p].rev/adr[p].nights)),
     mkProps.map(p=>MARKET[p].p25), mkProps.map(p=>MARKET[p].p50), mkProps.map(p=>MARKET[p].p75));
   const _ma=document.getElementById('mktAsof'); if(_ma)_ma.textContent=MARKET_ASOF;
+  try{const _mb=document.getElementById('mktBasis');if(_mb){const _f=s=>{if(!s)return '';const p=s.split('-');return +p[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+p[0];};
+    const _fr=(document.getElementById('from')||{}).value,_to=(document.getElementById('to')||{}).value;
+    _mb.textContent='Your ADR = room revenue ÷ nights for check-ins '+_f(_fr)+' – '+_f(_to)+', so it changes with the date filter'+((_fr&&_fr<'2026-01-01')?' (this range includes lower launch-year 2025 rates)':'')+'. Market = PriceLabs nearby listings as of '+_f(MARKET_ASOF)+': '+mkProps.map(p=>shortName(p)+' vs '+MARKET[p].n+' '+MARKET[p].cat+' listings').join(', ')+'.';}}catch(e){}
 
   // year-on-year revenue by calendar month (this year vs last; ignores date filter so full Jan-Dec always shows)
   const yv={};
