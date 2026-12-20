@@ -1258,8 +1258,8 @@ function drawForward(labels,ajc,stone,nights){
 <script>
 (function(){function add(){
   var have=document.getElementById('kpis')||document.querySelector('.kpis');
-  document.querySelectorAll('.card').forEach(function(card){
-    if(!card.querySelector('canvas'))return;
+  document.querySelectorAll('.card, #commentary').forEach(function(card){
+    if(!card.querySelector('canvas, table')&&card.id!=='commentary')return;
     if(card.querySelector(':scope > .gfxtop'))return;
     if(getComputedStyle(card).position==='static')card.style.position='relative';
     var a=document.createElement('a');a.href='#';a.className='gfxtop';a.textContent='↑ Top';
