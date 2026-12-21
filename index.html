@@ -226,7 +226,7 @@ tbody tr:hover{background:#0f766e08}
       </label>
       <div class="presets" style="margin-left:auto">
         <span class="chip" data-preset="ytd">YTD</span>
-        <span class="chip active" data-preset="l12">Last 12 mo</span>
+        <span class="chip active" data-preset="l12" title="The last 12 completed calendar months, all actuals. The current month is left out until it closes.">Last 12 mo</span>
         <span class="chip" data-preset="next">Upcoming</span>
         <span class="chip" data-preset="both" title="The two-cottage trading period: Stone Cottage opened Dec 2025, so from 1 Dec 2025 to today both cottages are trading.">Both cottages (Dec '25)</span>
         <span class="chip" data-preset="all" title="Achieved performance, first booking (Mar 2025) to today. Stone Cottage launched Dec 2025, so Mar–Nov 2025 is Arrow Junction Cottage only. Includes the 2025 establishment year, when the business was ramping from zero. Confirmed forward bookings run to Jul 2027 — see the Forward bookings view.">Since launch (Mar '25)</span>
@@ -245,6 +245,7 @@ tbody tr:hover{background:#0f766e08}
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_receipt}</svg></div><div class="lab">Operating expenses</div></div><div class="val" id="oe3v">$156,987</div><div class="note" id="oe3n">42% of income</div></div>
       <div class="kpi hero"><div class="top"><div class="ic" style="background:rgba(255,255,255,.2)"><svg viewBox="0 0 24 24" stroke="#fff">{ICONS_chart}</svg></div><div class="lab">Surplus / month</div></div><div class="val" id="oe4v">$14,638</div><div class="note" id="oe4n">avg / month over 15</div></div>
     </div>
+    <div class="hint" id="oeSum" style="margin:8px 2px 2px;font-size:12.5px;color:var(--ink)"></div>
     <div class="hint" id="oeCap" style="margin:6px 2px 2px;color:var(--muted2);font-size:11.5px">Business operating surplus — excludes owner drawings &amp; financing</div><div class="hint" id="oeBasis" style="margin:2px 2px 6px;color:var(--muted2);font-size:11px;opacity:.85">Period totals cover different-length windows, so compare the <b>per-month</b> figure for a like-for-like view. &lsquo;Upcoming&rsquo; is the peak summer season, forecast at modelled occupancy; &lsquo;Since launch&rsquo; is realized and includes the 2025 establishment year, when the business was ramping from zero.</div>
 
     <div class="sec"><span>Annual &amp; quarterly comparison</span></div>
@@ -261,7 +262,7 @@ tbody tr:hover{background:#0f766e08}
       </div>
       <div class="card full">
         <h3>Annual summary</h3>
-        <div class="hint">Revenue, costs and cost-to-income % per year, plus nights, ADR and YoY revenue.</div>
+        <div class="hint">Revenue, booking costs (commission + cleaning only, not overheads) and booking cost as a % of revenue per year, plus nights, ADR and YoY revenue. Total expenses and surplus are in the summary tiles at the top.</div>
         <table id="tblAnnual"><thead></thead><tbody></tbody></table>
       </div>
       <div class="card">
@@ -276,8 +277,8 @@ tbody tr:hover{background:#0f766e08}
         <div class="chartbox"><canvas id="chYr"></canvas></div>
       </div>
       <div class="card full">
-        <h3>Cost vs income by quarter</h3>
-        <div class="hint">Each quarter's revenue split into costs (commission + cleaning) and net income; the line is cost-to-income %.</div>
+        <h3>Booking costs vs income by quarter</h3>
+        <div class="hint">Each quarter's revenue split into booking costs (commission + cleaning only) and what is left after them; the line is booking cost as a % of revenue. This is not the operating surplus: overheads (power, rates, insurance and so on) still come out of the teal part. The full picture is in the summary tiles at the top.</div>
         <div class="chartbox tall"><canvas id="chQCost"></canvas></div>
         <table id="tblQMatrix"><thead></thead><tbody></tbody></table>
       </div>
@@ -292,7 +293,7 @@ tbody tr:hover{background:#0f766e08}
     <div class="grid">
       <div class="card full">
         <h3>Revenue &amp; nights by month</h3>
-        <div class="hint">By check-in month. Bars = revenue, line = nights booked. Solid = realised; hatched = confirmed forward bookings. All revenue figures are GST-inclusive (NZ GST 15%) and include the cleaning fees guests pay, the same basis as the cashflow master. ADR and RevPAR use the room rate only.</div>
+        <div class="hint">By check-in month. Bars = revenue, line = nights booked. Solid = realised; hatched = confirmed forward bookings. All revenue figures are GST-inclusive (NZ GST 15%) and include the cleaning fees guests pay, the same basis as the cashflow master. ADR and RevPAR use the room rate only. This total can differ a little from Operating income in the tiles at the top: those come from the cashflow master, which spreads each stay over the nights it covers (so a stay across a month-end counts in both months) and adds forecast income for nights not yet booked in the current month.</div>
         <div class="chartbox tall"><canvas id="chMonthly"></canvas></div>
       </div>
       <div class="card">
@@ -640,7 +641,8 @@ function applyPreset(p,chip){
   const dmin=new Date(dates[0]),dmax=new Date(dates[dates.length-1]);
   let f=dmin,t=dmax;
   if(p==='ytd'){f=new Date(Date.UTC(today.getUTCFullYear(),0,1));t=today;}
-  else if(p==='l12'){f=new Date(Date.UTC(today.getUTCFullYear()-1,today.getUTCMonth()+1,1));t=today;}
+  else if(p==='l12'){f=new Date(Date.UTC(today.getUTCFullYear()-1,today.getUTCMonth(),1));t=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),0));} // last 12 completed calendar months
+
   else if(p==='next'){f=today;t=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth()+12,today.getUTCDate()));}
   else if(p==='both'){f=new Date(Date.UTC(2025,11,1));t=today;}
   else if(p==='all'){f=dmin;t=today;} // achieved-to-date: cap at today; forward bookings shown in the Forward bookings view
@@ -994,13 +996,13 @@ function render(){
   const ratio=(c,rv)=>rv>0?Math.round(c/rv*100)+'%':'—';
   const yoy=(y)=>{const p=yr[y-1];return p&&p.rev>0?Math.round((yr[y].rev-p.rev)/p.rev*100):null;};
   const aRev=yrs.reduce((s,y)=>s+yr[y].rev,0), aCost=yrs.reduce((s,y)=>s+yr[y].cost,0), aN=yrs.reduce((s,y)=>s+yr[y].nights,0);
-  fillTable('tblAnnual',['Year','Revenue','Costs','Cost:income','Nights','ADR','YoY rev'],
+  fillTable('tblAnnual',['Year','Revenue','Booking costs','Booking cost %','Nights','ADR','YoY rev'],
     yrs.map(y=>[String(y),nz(yr[y].rev),nz(yr[y].cost),ratio(yr[y].cost,yr[y].rev),yr[y].nights,nz2(yr[y].room/yr[y].nights),pc(yoy(y))]),
     ['All years',nz(aRev),nz(aCost),ratio(aCost,aRev),aN,aN?nz2(yrs.reduce((s,y)=>s+yr[y].room,0)/aN):'—','']);
   // quarterly periods: each year-quarter with revenue, costs, cost:income
   const periods=[];
   yrs.forEach(y=>[1,2,3,4].forEach(q=>{if(qm[y]&&qm[y][q]&&qm[y][q].rev>0)periods.push([y+'-Q'+q, qm[y][q].rev, qm[y][q].cost]);}));
-  fillTable('tblQMatrix',['Quarter','Revenue','Costs','Cost:income'],
+  fillTable('tblQMatrix',['Quarter','Revenue','Booking costs','Booking cost %'],
     periods.map(p=>[p[0],nz(p[1]),nz(p[2]),ratio(p[2],p[1])]),
     ['All quarters',nz(aRev),nz(aCost),ratio(aCost,aRev)]);
   drawQCost(periods.map(p=>p[0]),
@@ -1121,8 +1123,8 @@ function drawQCost(labels,costs,net,ratioPct,fut){
   destroy('chQCost');
   charts['chQCost']=safeChart(document.getElementById('chQCost'),{
     data:{labels,datasets:[
-      {type:'bar',label:'Costs (commission + cleaning)',data:costs,backgroundColor:fut?costs.map(function(_,i){return fut[i]?hatch('#e11d48'):'#e11d48';}):'#e11d48',stack:'q',order:2,borderRadius:0},
-      {type:'bar',label:'Net income',data:net,backgroundColor:fut?net.map(function(_,i){return fut[i]?hatch('#0f766e'):'#0f766e';}):'#0f766e',stack:'q',order:2,borderRadius:4},
+      {type:'bar',label:'Booking costs (commission + cleaning)',data:costs,backgroundColor:fut?costs.map(function(_,i){return fut[i]?hatch('#e11d48'):'#e11d48';}):'#e11d48',stack:'q',order:2,borderRadius:0},
+      {type:'bar',label:'After booking costs',data:net,backgroundColor:fut?net.map(function(_,i){return fut[i]?hatch('#0f766e'):'#0f766e';}):'#0f766e',stack:'q',order:2,borderRadius:4},
       {type:'line',label:'Cost:income %',data:ratioPct,borderColor:inkLine(),backgroundColor:inkLine(),tension:.3,pointRadius:2,yAxisID:'y1',order:1,spanGaps:true}
     ]},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -1339,7 +1341,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     ['chIvE','chCostMix','chYr'].forEach(function(id){var c=document.getElementById(id);var ex=c&&Chart.getChart(c);if(ex)ex.destroy();});
     drawIvE();
     drawCostMix();
-    var Y=(function(){var _ff=document.getElementById('from'),_ft=document.getElementById('to');var F=_ff?Date.parse(_ff.value+'T00:00:00Z'):NaN,Tt=_ft?Date.parse(_ft.value+'T23:59:59Z'):NaN;if(isNaN(F)||isNaN(Tt)||!INVEXD.months||!INVEXD.income)return INVEXD.ann;var MOI={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};var YY=[[0,0,0],[0,0,0]];INVEXD.months.forEach(function(lbl,i){var pp=String(lbl).split('-');var yr=2000+(+pp[1]);var mt=Date.UTC(yr,MOI[pp[0]],1),me=Date.UTC(yr,MOI[pp[0]]+1,1)-1;if(mt>Tt||me<F)return;var yi=(yr===2025)?0:(yr===2026?1:-1);if(yi<0)return;var inc=+INVEXD.income[i]||0,exp=+INVEXD.expenses[i]||0;YY[yi][0]+=inc;YY[yi][1]+=exp;YY[yi][2]+=(inc-exp);});return YY;})();
+    var Y=(function(){var _ff=document.getElementById('from'),_ft=document.getElementById('to');var F=_ff?Date.parse(_ff.value+'T00:00:00Z'):NaN,Tt=_ft?Date.parse(_ft.value+'T23:59:59Z'):NaN;if(isNaN(F)||isNaN(Tt)||!INVEXD.months||!INVEXD.income)return INVEXD.ann;var MOI={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};var YY=[[0,0,0],[0,0,0]];INVEXD.months.forEach(function(lbl,i){var pp=String(lbl).split('-');var yr=2000+(+pp[1]);var mt=Date.UTC(yr,MOI[pp[0]],1),me=Date.UTC(yr,MOI[pp[0]]+1,1)-1;if(mt>Tt||me<F)return;var yi=(yr===2025)?0:(yr===2026?1:-1);if(yi<0)return;var _p=cbParts(i),inc=_p.inc,exp=_p.exp;YY[yi][0]+=inc;YY[yi][1]+=exp;YY[yi][2]+=(inc-exp);});return YY.map(function(r){var a=Math.round(r[0]),b=Math.round(r[1]);return [a,b,a-b];});})();
     new Chart(document.getElementById('chYr'),{
       type:'bar',
       data:{labels:['Income','Expenses','Surplus'],datasets:[
@@ -1361,6 +1363,8 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     if(!out.length){ for(var j=0;j<CBRK.length;j++) out.push(j); }
     return out;
   }
+  // unrounded monthly income / expense parts from CBRK, so period totals add up exactly (INVEXD holds per-month rounded ints)
+  function cbParts(i){var m=CBRK[i];var cl=m.clean[0]+m.clean[1],cm=m.comm[0]+m.comm[1],ov=m.elec+m.gas+m.supplies+m.maint+m.ins+m.rates+m.bband+m.pms+m.dyn+m.solar;return {inc:m.rev[0]+m.rev[1],cl:cl,cm:cm,ov:ov,exp:cl+cm+ov};}
   function cmSel(){
     var hs=true, ha=true;
     try{ if(typeof selProps!=='undefined'&&selProps.size){ hs=selProps.has('Stone Cottage'); ha=selProps.has('Arrow Junction Cottage'); } }catch(e){}
@@ -1385,7 +1389,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     });
     var comm=A.comm;var clean=A.clean;var items=[['Electricity',A.elec,'#d97706'],['Gas',A.gas,'#eab308'],['Supplies',A.supplies,'#e11d48'],['Maintenance',A.maint,'#ec4899'],['Insurance',A.ins,'#8b5cf6'],['Rates',A.rates,'#16a34a'],['Broadband',A.bband,'#06b6d4'],['PMS',A.pms,'#c026d3'],['Dynamic pricing',A.dyn,'#4f46e5'],['Solar lease',A.solar,'#64748b']];
     items.sort(function(a,b){return b[1]-a[1];});
-    var ovTot=items.reduce(function(s,x){return s+x[1];},0);var allTot=ovTot+comm+clean;
+    var ovTot=Math.round(items.reduce(function(s,x){return s+x[1];},0));comm=Math.round(comm);clean=Math.round(clean);totRev=Math.round(totRev);var allTot=ovTot+comm+clean;
     var rden=totRev||1;var ovP=Math.round(ovTot/rden*100),clP=Math.round(clean/rden*100),cmP=Math.round(comm/rden*100),suP=Math.max(0,100-Math.round(allTot/rden*100));var _ot=document.getElementById('ovhTot');if(_ot){_ot.innerHTML='<span class="ol">Total operating overheads</span><span>'+fmt(Math.round(ovTot))+'</span>';}var _ct=document.getElementById('costTot');if(_ct){var suW=Math.max(0,100-(ovP+clP+cmP));_ct.innerHTML='<div class="revlab">Where each $ of revenue goes</div><div class="revbar"><span class="rseg" style="width:'+clP+'%;background:#8892a6" data-tip="Cleaning: '+fmt(Math.round(clean))+' \u00b7 '+clP+'% of revenue">'+clP+'%</span><span class="rseg" style="width:'+cmP+'%;background:#2563eb" data-tip="Channel commission: '+fmt(Math.round(comm))+' \u00b7 '+cmP+'% of revenue">'+cmP+'%</span><span class="rseg" style="width:'+ovP+'%;background:#475569" data-tip="Operating overheads: '+fmt(Math.round(ovTot))+' \u00b7 '+ovP+'% of revenue">'+ovP+'%</span><span class="rseg rsurp" style="width:'+suW+'%" data-tip="Operating surplus: '+fmt(Math.round(rden-allTot))+' \u00b7 '+suW+'% of revenue">'+suW+'%</span></div><div class="revleg"><span><i style="background:#8892a6"></i><span class="ll">Cleaning</span><span class="lv">'+fmt(Math.round(clean))+'</span></span><span><i style="background:#2563eb"></i><span class="ll">Channel commission</span><span class="lv">'+fmt(Math.round(comm))+'</span></span><span><i style="background:#475569"></i><span class="ll">Operating overheads</span><span class="lv">'+fmt(Math.round(ovTot))+'</span></span><span class="rtot"><i class="isurp"></i><span class="ll">Operating surplus</span><span class="lv">'+fmt(Math.round(rden-allTot))+'</span></span></div>';}
     var labels=items.map(function(x){return x[0]+'  ('+(x[1]/rden*100).toFixed(1)+'% of rev)';});
     var ex=Chart.getChart(el); if(ex)ex.destroy();
@@ -1425,14 +1429,16 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
   function oeFmt(n){var neg=n<0;n=Math.abs(Math.round(n));return (neg?'-$':'$')+n.toLocaleString('en-NZ');}
   function updateOpEcon(){try{
     if(typeof INVEXD==='undefined'||typeof cmRange!=='function')return;
-    var idx=cmRange(),inc=0,exp=0;
-    for(var k=0;k<idx.length;k++){var i=idx[k];inc+=(+INVEXD.income[i]||0);exp+=(+INVEXD.expenses[i]||0);}
-    var n=idx.length,sur=inc-exp,marg=inc?Math.round(sur/inc*100):0,ep=inc?Math.round(exp/inc*100):0,pm=n?sur/n:0;
+    var idx=cmRange(),inc=0,exp=0,tcl=0,tcm=0,tov=0;
+    for(var k=0;k<idx.length;k++){var _p=cbParts(idx[k]);inc+=_p.inc;exp+=_p.exp;tcl+=_p.cl;tcm+=_p.cm;tov+=_p.ov;}
+    var rcl=Math.round(tcl),rcm=Math.round(tcm),rov=Math.round(tov);inc=Math.round(inc);exp=rcl+rcm+rov;var sur=inc-exp;
+    var n=idx.length,marg=inc?Math.round(sur/inc*100):0,ep=inc?Math.round(exp/inc*100):0,pm=n?sur/n:0;
     function S(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
-    var nfc=0;for(var kk=0;kk<idx.length;kk++){if((INVEXD.basis[idx[kk]]||'')==='Forecast')nfc++;}
-    var basisTag=nfc===0?'actuals':(nfc===idx.length?'forecast':'actuals + forecast');
-    var basisShort=nfc===0?'actual':(nfc>=idx.length?'forecast':'actual + forecast');
-    var bcol=nfc===0?'var(--muted2)':'#d97706';
+    var nfc=0,npt=0;for(var kk=0;kk<idx.length;kk++){var _b=(INVEXD.basis[idx[kk]]||'');if(_b==='Forecast')nfc++;else if(_b==='Part')npt++;}
+    var nnf=nfc+npt;
+    var basisTag=nnf===0?'actuals':(nfc===idx.length?'forecast':'actuals + forecast');
+    var basisShort=nnf===0?'actual':(nfc>=idx.length?'forecast':'actual + forecast');
+    var bcol=nnf===0?'var(--muted2)':'#d97706';
     S('oe1v',oeFmt(sur));S('oe1n',marg+'% margin \u00b7 '+n+' mo '+basisShort);
     var booked=0;try{if(nfc>0&&typeof EMBEDDED_DATA!=='undefined'){var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],inSet={};
       for(var q=0;q<idx.length;q++)inSet[INVEXD.months[idx[q]]]=1;
@@ -1443,6 +1449,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
     try{if(window.__cv){window.__cv.chIvE=oeFmt(sur);if(window.__chartTiles)window.__chartTiles();}}catch(e3){}
     var an=document.getElementById('ajcNote');if(an)an.hidden=!(idx.length&&idx[0]<9);
     var per=n?(INVEXD.months[idx[0]]+' \u2013 '+INVEXD.months[idx[n-1]]):'';
+    var sumEl=document.getElementById('oeSum');if(sumEl)sumEl.innerHTML='<b>'+oeFmt(inc)+'</b> income \u2212 <b>'+oeFmt(exp)+'</b> expenses (cleaning '+oeFmt(rcl)+' + channel commission '+oeFmt(rcm)+' + operating overheads '+oeFmt(rov)+') = <b>'+oeFmt(sur)+'</b> surplus \u00b7 '+per+', '+n+' month'+(n===1?'':'s')+(npt>0?(' \u00b7 '+INVEXD.months[idx[n-1]]+' is part actual, part forecast until the month closes'):'');
     var cap=document.getElementById('oeCap');if(cap)cap.innerHTML='Business operating surplus \u2014 excludes owner drawings &amp; financing'+(per?('  \u00b7  '+per):'')+'  \u00b7  <b style="color:'+bcol+'">'+basisTag+'</b>'+(nfc>0?('<br>These four tiles use the cashflow forecast for '+per+': bookings already made plus bookings still expected, less forecast costs. The revenue and booking figures elsewhere on the page count only bookings already made, for check-ins in the date filter.'):'');
   }catch(e){}}
   window.__updateOpEcon=updateOpEcon;
@@ -1536,7 +1543,7 @@ const CBRK=[{"k":"Mar-25","s":1740787200000,"e":1743465599000,"b":"Actual","rev"
 
 <script>
 (function(){
-  var CHARTS=[["chMonthly", "Revenue"], ["chQMatrix", "Quarterly revenue"], ["chTrend", "Revenue trend"], ["chYoY", "Revenue YoY"], ["chRevChannel", "Revenue by channel"], ["chYr", "Year comparison"], ["chCostMix", "Cost breakdown"], ["chCost", "Booking cost ratio"], ["chIvE", "Income vs expenses"], ["chQCost", "Cost vs income"], ["chCmpPerf", "2025 vs 2026"], ["chMargin", "Contribution margin"], ["chOcc", "Occupancy"], ["chSeason", "Occupancy by season"], ["chCreated", "Reservations created"], ["chPace", "Booking pace"], ["chForward", "Forward bookings"], ["chLead", "Lead time"], ["chLen", "Stay length"], ["chMarket", "Rate vs market"], ["chNightsChannel", "Nights by channel"], ["chDirect", "Direct share"], ["chCmpDir", "Direct 2025 vs 2026"]];
+  var CHARTS=[["chMonthly", "Revenue"], ["chQMatrix", "Quarterly revenue"], ["chTrend", "Revenue trend"], ["chYoY", "Revenue YoY"], ["chRevChannel", "Revenue by channel"], ["chYr", "Year comparison"], ["chCostMix", "Cost breakdown"], ["chCost", "Booking cost ratio"], ["chIvE", "Income vs expenses"], ["chQCost", "After booking costs"], ["chCmpPerf", "2025 vs 2026"], ["chMargin", "Contribution margin"], ["chOcc", "Occupancy"], ["chSeason", "Occupancy by season"], ["chCreated", "Reservations created"], ["chPace", "Booking pace"], ["chForward", "Forward bookings"], ["chLead", "Lead time"], ["chLen", "Stay length"], ["chMarket", "Rate vs market"], ["chNightsChannel", "Nights by channel"], ["chDirect", "Direct share"], ["chCmpDir", "Direct 2025 vs 2026"]];
   var ICO='<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
   var STORE='arrowChartOrder_v2';
   var refs={}, dragEl=null;
