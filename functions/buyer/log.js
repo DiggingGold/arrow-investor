@@ -6,14 +6,14 @@
 // Header "X-AJ-Dry: 1" returns the enriched payload WITHOUT forwarding (for testing, nothing is logged).
 const APPS_SCRIPT = "https://script.google.com/macros/s/AKfycbyNEwx0At7fqLb7bIKt1Mb9BQBn2jt5tP14cImCTS9UqNrrB6pKwCpSGjhoe5-VRXI4-A/exec";
 
-// "Time viewed" updates ({type:"dur", sid, secs}) are only forwarded once the Apps Script is the version
-// that understands them (its doGet answers "aj-log-v2"). The older script would log each one as a new view.
+// "Time viewed" updates ({type:"dur", sid, secs, sections, views}) are only forwarded once the Apps Script is the version
+// that understands them (its doGet answers "aj-log-v2" or "aj-log-v3"). The older script would log each one as a new view.
 let durOk = false;
 async function durationSupported() {
   if (durOk) return true;
   try {
     const r = await fetch(APPS_SCRIPT);
-    durOk = r.ok && (await r.text()).trim() === "aj-log-v2";
+    durOk = r.ok && /^aj-log-v[23]$/.test((await r.text()).trim());
   } catch (e) {}
   return durOk;
 }
@@ -22,7 +22,15 @@ async function handleDuration(p, dry) {
   const secs = Math.round(Number(p.secs));
   if (!/^[0-9a-f]{24}$/.test(String(p.sid)) || !(secs > 0 && secs <= 86400)) return new Response("bad duration", { status: 400, headers: noStore });
   const supported = await durationSupported();
-  const body = JSON.stringify({ type: "dur", sid: p.sid, secs });
+  const sections = {};
+  if (p.sections && typeof p.sections === "object") {
+    for (const [k, v] of Object.entries(p.sections).slice(0, 20)) {
+      const n = Math.round(Number(v));
+      if (n > 0 && n <= 86400) sections[String(k).slice(0, 60)] = n;
+    }
+  }
+  const views = Array.isArray(p.views) ? p.views.slice(0, 25).map((v) => String(v).slice(0, 80)) : [];
+  const body = JSON.stringify({ type: "dur", sid: p.sid, secs, sections, views });
   if (dry) return new Response(JSON.stringify({ supported, body }), { headers: { ...noStore, "Content-Type": "application/json" } });
   if (supported) {
     try { await fetch(APPS_SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, redirect: "manual" }); } catch (e) {}
